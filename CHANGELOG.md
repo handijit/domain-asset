@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-12
+
+### Fixed
+
+- The search index made its temporary `asset_rowid_reset` table once and then trusted it: a save undone
+  after its words were indexed (a refused save, a hook that threw) took the table with it, and
+  every later save failed with "no such table". The table is now made on every index write.
+
 ## [1.0.0] - 2026-12-12
 
 First release under the `@handijitcom` scope: previously `@handijit/domain-asset` 0.1.2,

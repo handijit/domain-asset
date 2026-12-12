@@ -24,7 +24,6 @@ type ObjectSearch = {
 
 const createObjectSearch = (x: Internals): ObjectSearch => {
   const { db } = x;
-  let resetReady = false;
 
   /**
    * A write to the index. An FTS5 table with `contentless_delete` can leave the connection's
@@ -39,10 +38,8 @@ const createObjectSearch = (x: Internals): ObjectSearch => {
     };
     statement.setReadBigInts?.(true);
     statement.run(...params);
-    if (!resetReady) {
-      db.exec("CREATE TEMP TABLE IF NOT EXISTS asset_rowid_reset (x INTEGER)");
-      resetReady = true;
-    }
+    // Made on every write: a write rolled back takes the temporary table with it.
+    db.exec("CREATE TEMP TABLE IF NOT EXISTS asset_rowid_reset (x INTEGER)");
     db.prepare(
       "INSERT OR REPLACE INTO asset_rowid_reset (rowid, x) VALUES (1, 0)"
     ).run();

@@ -15,6 +15,26 @@ const refusal = (work: () => unknown) => {
 };
 
 describe("objects", () => {
+  test("a first save undone after its words were indexed leaves the next one working", () => {
+    // Regression: the search index's temporary table was made once and then trusted; the first
+    // write rolled back took it with it, and every later save failed.
+    let refuse = true;
+    const { asset, classroomType } = openAsset({
+      onEvent: (event) => {
+        if (refuse && event.type === "asset.object.saved") {
+          refuse = false;
+          throw new Error("hook refused");
+        }
+      },
+    });
+    const derslik = classroomType();
+    expect(() =>
+      asset.objects.save({ id: null, typeId: derslik.id, code: "D-1" })
+    ).toThrow("hook refused");
+    asset.objects.save({ id: null, typeId: derslik.id, code: "D-2" });
+    expect(asset.objects.list({ query: "d-2" }).rows).toHaveLength(1);
+  });
+
   test("a vehicle keeps its plate and chassis without spaces and is found by either", () => {
     const { asset, vehicleType, log } = openAsset();
     const arac = vehicleType();
