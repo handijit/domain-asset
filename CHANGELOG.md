@@ -1,0 +1,52 @@
+# Changelog
+
+All notable changes to this package are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-12
+
+First release under the `@handijitcom` scope: previously `@handijit/domain-asset` 0.1.2,
+unpublished and used by no program, rebuilt against the service engine's `asset` module. The
+three entries are the same (`@handijitcom/domain-asset`, `/sqlite`, `/testing`). An archive build
+(with its archive peers) and this one were run side by side on 38,109 random calls of the pure
+functions and 60 random worlds on SQLite (4,832 steps); they differ only in the deliberate
+changes below.
+
+### Changed
+
+- **Renamed** to `@handijitcom/domain-asset` on `@handijitcom/data` 2.1, `app-kit` 1,
+  `domain-custom-field` 1, `recurrence` 1, `date` 1 (the day arithmetic) and `tr` 1.1.
+- Refusals use ORTAK §10's codes with the refusal in `details.reason` (`ASSET_REFUSAL_CODES`,
+  `assetError`): `FULL` is `BLOCKED`; a type with objects, an object with children and an
+  engine's veto are `BLOCKED`; a voided, confirmed or lapsed record is `WRONG_STATUS`.
+- One schema step (`ASSET_SCHEMA_SQL`) replaces versions 1 and 2; the full-text index is data's
+  `searchIndexTableSql`; the custom value columns are `custom_json` and `custom_search`.
+- An update needs the `version` it read (ORTAK §3); without it the save is refused (`INVALID` on
+  `version`, `common.versionRequired`). It took the stored version before, which let a stale
+  form write over another's change. `PlanPlacement.version` is required.
+- Service engine E7 verified: several plan rules per object, a type's default rule set (plan
+  presets) and the work order count of the last 24 months (`objects.age`, `workOrderCount`).
+
+### Added
+
+- A plan's own `@handijitcom/recurrence` calendar rule (`PlanInput.rule`, `PlanRule.rule`,
+  `PlanStateInput.rule`) instead of a month or day interval, exactly one of the two (service
+  engine `asset.plan`: "aralık gün ya da tekrar kuralı"); its next day comes from the package
+  (`nextOccurrence`, then `nextAfterCompletion`). The interval has its own columns
+  (`interval_unit`, `interval_every`).
+- The object status `faulty` (arızalı; service engine `asset.object`: hizmette, arızalı, hurda).
+- `ASSET_MODULE` for `engine-kit`'s migration chain, after `customfield`.
+- `objects.remove`'s engine veto without a sentence reads "Bu nesne silinemez.".
+
+### Fixed
+
+- An object's plans were listed in binary order of their names ("Yağ" before "Çevre"); they now
+  follow the Turkish sort key (`asset_plan_rule.name_sort`, ORTAK §6).
+
+### Removed
+
+- `ASSET_SCHEMA_V1_SQL` and `ASSET_SCHEMA_V2_SQL` (one step), the `program-tools` contract gate
+  and its sample database test.
