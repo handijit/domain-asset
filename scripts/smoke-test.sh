@@ -14,10 +14,9 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"; rm -f "$TARBALL"' EXIT
 cd "$WORK"
 npm init -y >/dev/null
-npm install --ignore-scripts --no-audit --no-fund --loglevel=error \
-  "$TARBALL" "@handijitcom/app-kit@^2.0.0" "@handijitcom/data@^2.1.0" \
-  "@handijitcom/date@^1.0.0" "@handijitcom/domain-custom-field@^1.2.0" \
-  "@handijitcom/recurrence@^1.0.0" "@handijitcom/tr@^1.1.0"
+npx --prefix "$ROOT" handijit-smoke-install "$ROOT" --tarball "$TARBALL" @handijitcom/app-kit \
+  @handijitcom/data @handijitcom/date @handijitcom/domain-custom-field @handijitcom/recurrence \
+  @handijitcom/tr
 
 cat > esm.mjs <<'JS'
 import { DatabaseSync } from "node:sqlite";
