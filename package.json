@@ -1,6 +1,6 @@
 {
   "name": "@handijitcom/domain-asset",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "The single-object registry of Han Dijit desktop programs on the data contract: object types with identity fields, a meter unit and versioned custom fields, the object tree, ownership, a meter ledger with suspicious readings, plan rules (calendar or meter, whichever first) with a forecast, plan presets, countable resources, occupancy, label codes.",
   "author": "Ahmet ilhan <ahmetilhan.dev@gmail.com>",
   "license": "MIT",
@@ -113,7 +113,7 @@
     "handijit"
   ],
   "peerDependencies": {
-    "@handijitcom/app-kit": "^1.0.0 || ^2.0.0 || ^3.0.0 || ^4.0.0 || ^5.0.0",
+    "@handijitcom/app-kit": "^1.0.0 || ^2.0.0 || ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0",
     "@handijitcom/data": "^2.1.0",
     "@handijitcom/date": "^1.0.0",
     "@handijitcom/domain-custom-field": "^1.0.0",
