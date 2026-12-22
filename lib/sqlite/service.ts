@@ -17,6 +17,8 @@ import type { CountablePart, OccupancyPart } from "./resources";
 import { createObjectSearch } from "./search";
 import { createTypes } from "./types";
 import type { TypesPart } from "./types";
+import { createSubjectMover } from "./subject-move";
+import type { SubjectMover } from "./subject-move";
 
 /** The single-object registry's service face (`createAssetService`). */
 type AssetService = {
@@ -39,7 +41,7 @@ type AssetService = {
 const createAssetService = (
   context: DataContext,
   options: AssetServiceOptions = {}
-): AssetService => {
+): AssetService & SubjectMover => {
   const x = makeInternals(context, options);
   const objectTypes = createTypes(x);
   const search = createObjectSearch(x);
@@ -48,6 +50,7 @@ const createAssetService = (
     plans.rebuild([objectId]);
   });
   return Object.freeze({
+    ...createSubjectMover(context),
     objectTypes: Object.freeze(objectTypes),
     objects: Object.freeze(createObjects(x, objectTypes, search)),
     ownership: Object.freeze(createOwnership(x)),

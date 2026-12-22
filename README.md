@@ -53,6 +53,7 @@ Its consumers: `engine-service-and-work-order` (Oto Servis vehicles, Teknik Serv
 - [Errors](#errors)
 - [Bundle size](#bundle-size)
 - [TypeScript](#typescript)
+- [Merged cards](#merged-cards)
 - [Contributing](#contributing)
 - [Releasing](#releasing)
 - [Migrating from @handijit/domain-asset](#migrating-from-handijitdomain-asset)
@@ -344,6 +345,25 @@ A stale `version` throws data's `VERSION_CONFLICT`.
 
 Types ship with every entry (`.d.ts` for CommonJS, `.d.mts` for ES modules). Ids are branded
 strings (`ObjectId`, `AssetTypeId`, …) so one cannot be passed for another.
+
+## Merged cards
+
+When two cards become one, `moveSubject(type, fromId, toId, reason?)` moves ownership and second
+persons, occupancy, and the sources of readings, completions and promises. Call it from
+domain-party's hooks, inside the merge's transaction; a merge refused later takes everything back.
+
+```ts
+const party = createPartyStore(data, {
+  onContactMerge: (from, to) => {
+    asset.moveSubject("party.contact", from, to);
+  },
+  onAccountMerge: (from, to) => {
+    asset.moveSubject("party.account", from, to);
+  },
+});
+```
+
+It answers `{ moved, merged }`; each moved row is journaled and keeps its version.
 
 ## Contributing
 

@@ -26,6 +26,7 @@ export {
 export type { MigrateAssetOptions } from "./sqlite/schema";
 export { createAssetService } from "./sqlite/service";
 export type { AssetService } from "./sqlite/service";
+export type { SubjectMove, SubjectMover } from "./sqlite/subject-move";
 export { ASSET_TABLES } from "./sqlite/tables";
 export { typeScope } from "./sqlite/types";
 export type { TypesPart } from "./sqlite/types";
