@@ -1,5 +1,4 @@
-import { ftsQuery } from "@handijitcom/data";
-import type { SqlValue } from "@handijitcom/data/sqlite";
+import { deleteFromSearchIndex, ftsQuery } from "@handijitcom/data";
 
 import { lookupKeys } from "@handijitcom/domain-asset";
 import type { ObjectId } from "@handijitcom/domain-asset";
@@ -25,26 +24,6 @@ type ObjectSearch = {
 const createObjectSearch = (x: Internals): ObjectSearch => {
   const { db } = x;
 
-  /**
-   * A write to the index. An FTS5 table with `contentless_delete` can leave the connection's
-   * last insert rowid at one of its own record ids, past 2^53: node:sqlite then refuses to
-   * report it for this statement and for the next write that inserts nothing. The statement
-   * reads it as a bigint, and a one-row temporary table puts the connection's last rowid back
-   * to a small number.
-   */
-  const write = (sql: string, ...params: SqlValue[]): void => {
-    const statement = db.prepare(sql) as ReturnType<typeof db.prepare> & {
-      setReadBigInts?: (enabled: boolean) => void;
-    };
-    statement.setReadBigInts?.(true);
-    statement.run(...params);
-    // Made on every write: a write rolled back takes the temporary table with it.
-    db.exec("CREATE TEMP TABLE IF NOT EXISTS asset_rowid_reset (x INTEGER)");
-    db.prepare(
-      "INSERT OR REPLACE INTO asset_rowid_reset (rowid, x) VALUES (1, 0)"
-    ).run();
-  };
-
   const rowidOf = (objectId: string): number | undefined =>
     x.get<{ rowid: number }>(
       "SELECT rowid FROM asset_search_row WHERE object_id = ?",
@@ -58,7 +37,11 @@ const createObjectSearch = (x: Internals): ObjectSearch => {
     );
     let rowid = rowidOf(objectId);
     if (rowid !== undefined)
-      write("DELETE FROM asset_object_fts WHERE rowid = ?", rowid);
+      deleteFromSearchIndex(
+        x.all,
+        "DELETE FROM asset_object_fts WHERE rowid = ?",
+        rowid
+      );
     if (row === undefined) return;
     rowid ??= (
       x.get<{ rowid: number }>(
@@ -66,8 +49,7 @@ const createObjectSearch = (x: Internals): ObjectSearch => {
         objectId
       ) as { rowid: number }
     ).rowid;
-    write(
-      "INSERT INTO asset_object_fts (rowid, text) VALUES (?, ?)",
+    db.prepare("INSERT INTO asset_object_fts (rowid, text) VALUES (?, ?)").run(
       rowid,
       row.search
     );
@@ -105,7 +87,7 @@ const createObjectSearch = (x: Internals): ObjectSearch => {
 
   const rebuild = (): number =>
     x.data.transaction(() => {
-      write("DELETE FROM asset_object_fts");
+      deleteFromSearchIndex(x.all, "DELETE FROM asset_object_fts");
       db.exec("DELETE FROM asset_search_row");
       const ids = x.all<{ id: string }>(
         "SELECT id FROM asset_object WHERE deleted_at IS NULL ORDER BY id"

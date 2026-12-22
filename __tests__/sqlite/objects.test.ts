@@ -538,4 +538,30 @@ describe("objects", () => {
     expect(asset.objects.rebuildSearch()).toBe(1);
     expect(asset.objects.search("34ABC")).toEqual([car]);
   });
+
+  test("many saved, saved again and taken out, without a rowid Node cannot report", () => {
+    // Regression: a row taken out of the index left the connection's last rowid past 2^53, and
+    // Node 26 threw "Value is too large to be represented as a JavaScript number".
+    const { asset, classroomType } = openAsset();
+    const type = classroomType();
+    const OBJECTS = 200;
+    const ids = Array.from({ length: OBJECTS }, (_, at) =>
+      asset.objects.save({
+        id: null,
+        typeId: type.id,
+        code: `D-${String(at)}`,
+      })
+    );
+    for (const [at, id] of ids.entries())
+      asset.objects.save({
+        id,
+        version: asset.objects.get(id)!.version,
+        typeId: type.id,
+        code: `D-${String(at + OBJECTS)}`,
+      });
+    expect(asset.objects.rebuildSearch()).toBe(OBJECTS);
+    for (const id of ids)
+      asset.objects.remove(id, asset.objects.get(id)!.version);
+    expect(asset.objects.search("D")).toEqual([]);
+  });
 });
