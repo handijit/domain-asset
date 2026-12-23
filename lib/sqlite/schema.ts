@@ -265,9 +265,20 @@ CREATE INDEX asset_occupancy_source_idx ON asset_occupancy (source_id) WHERE del
 CREATE INDEX asset_occupancy_promise_idx ON asset_occupancy (expires_at) WHERE kind = 'promise' AND closed_at IS NULL AND deleted_at IS NULL;
 `;
 
+/**
+ * Whoever changes a plan rule (an undo and a sync write the row, not the service) takes its derived
+ * state away: the next read works it out again (`plans.settle`).
+ */
+const PLAN_STATE_SQL = `
+CREATE TRIGGER asset_plan_rule_changed AFTER UPDATE ON asset_plan_rule BEGIN
+  DELETE FROM asset_plan_state WHERE rule_id = NEW.id;
+END;
+`;
+
 /** The steps, in order: step `n` takes the tables from version `n - 1` to `n`. */
 const ASSET_SCHEMA_STEPS: readonly ModuleStep[] = Object.freeze([
   ASSET_SCHEMA_SQL,
+  PLAN_STATE_SQL,
 ]);
 
 /** The version this package's service expects. */

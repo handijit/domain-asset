@@ -85,6 +85,11 @@ type PlansPart = {
    */
   readonly rebuild: (objectIds?: readonly ObjectId[]) => number;
   /**
+   * Works out the states of the rules written past the service (an undo, a sync); answers how many.
+   * Every read here does it first: call it before SQL of your own over `asset_plan_state`.
+   */
+  readonly settle: () => number;
+  /**
    * Installs a plan preset of a type from a sector package (`planDefaults`), idempotently: a
    * preset of that code already there (perhaps changed by the user) stays as it is, and a
    * package preset of that code the user removed stays removed: the removed one is answered
@@ -229,6 +234,18 @@ const createPlans = (x: Internals): PlansPart => {
       for (const row of rows) rebuildRule(row);
       return rows.length;
     });
+
+  const settle = (): number => {
+    const rows = store.list({
+      where:
+        "NOT EXISTS (SELECT 1 FROM asset_plan_state s WHERE s.rule_id = asset_plan_rule.id)",
+    });
+    if (rows.length > 0)
+      x.data.transaction(() => {
+        for (const row of rows) rebuildRule(row);
+      });
+    return rows.length;
+  };
 
   /**
    * A plan's own calendar rule, checked by `@handijitcom/recurrence` (each issue on
@@ -408,7 +425,6 @@ const createPlans = (x: Internals): PlansPart => {
     x.data.transaction(() => {
       require(id);
       store.remove(id, version);
-      x.db.prepare("DELETE FROM asset_plan_state WHERE rule_id = ?").run(id);
     });
 
   const views = (
@@ -416,13 +432,15 @@ const createPlans = (x: Internals): PlansPart => {
     params: SqlValue[],
     today: string,
     tail = ""
-  ): PlanView[] =>
-    x
+  ): PlanView[] => {
+    settle();
+    return x
       .all<Row>(
         `${STATE_SQL} WHERE r.deleted_at IS NULL AND ${where} ${tail}`,
         ...params
       )
       .map((row) => view(row, today));
+  };
 
   const get: PlansPart["get"] = (id, options = {}) =>
     views("r.id = ?", [id], options.today ?? x.today())[0] ?? null;
@@ -841,6 +859,7 @@ const createPlans = (x: Internals): PlansPart => {
     completions,
     due,
     rebuild,
+    settle,
     definePreset,
     savePreset,
     getPreset,

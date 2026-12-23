@@ -311,7 +311,7 @@ describe("periodic plans", () => {
       meterEvery: 100,
     });
     db.exec("DELETE FROM asset_plan_state");
-    expect(asset.plans.list(car)).toEqual([]);
+    expect(asset.plans.list(car)).toHaveLength(2);
     expect(asset.plans.rebuild([car])).toBe(2);
     expect(asset.plans.list(car).map((item) => item.name)).toEqual(["A", "B"]);
     expect(asset.plans.rebuild([])).toBe(0);

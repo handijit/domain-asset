@@ -6,6 +6,18 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-23
+
+### Fixed
+
+- A plan brought back by an undo is in the lists again, and one whose change is undone has its own next day
+  and threshold again: whoever writes a plan rule takes its derived state away (schema step 2, a trigger)
+  and the next read works it out.
+
+### Added
+
+- `plans.settle()`: the same for a program whose own SQL reads `asset_plan_state`; call it first.
+
 ## [1.3.2] - 2026-12-22
 
 ### Changed
