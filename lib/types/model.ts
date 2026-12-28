@@ -50,6 +50,11 @@ type IdentityField = {
   /** Spaces removed and letters upper-cased when saved ("34 abc 123" → "34ABC123"). */
   readonly compact: boolean;
 };
+/** The code field of a type. */
+type CodeIdentityField = IdentityField & {
+  /** An object may have none: its `code` is then "". Absent in a type nobody asked it of. */
+  readonly optional?: boolean;
+};
 /** The second identity field (the chassis number of a vehicle, the IMEI of a phone). */
 type SecondIdentityField = IdentityField & {
   readonly required: boolean;
@@ -58,7 +63,7 @@ type SecondIdentityField = IdentityField & {
 };
 /** A type's identity fields: `code` is always there; `second` only when the type has one. */
 type Identity = {
-  readonly code: IdentityField;
+  readonly code: CodeIdentityField;
   readonly second: SecondIdentityField | null;
 };
 /** An object type (`asset_type`). */
@@ -440,6 +445,7 @@ export type {
   AssetType,
   Countable,
   CountableAvailability,
+  CodeIdentityField,
   Identity,
   IdentityField,
   MeterConsumption,

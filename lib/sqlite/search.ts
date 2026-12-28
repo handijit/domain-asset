@@ -1,6 +1,6 @@
 import { deleteFromSearchIndex, ftsQuery } from "@handijitcom/data";
 
-import { lookupKeys } from "@handijitcom/domain-asset";
+import { isNoIdentity, lookupKeys } from "@handijitcom/domain-asset";
 import type { ObjectId } from "@handijitcom/domain-asset";
 
 import type { Internals } from "./context";
@@ -15,7 +15,7 @@ type ObjectSearch = {
    * null when nothing is searchable.
    */
   match: (query: string, limit?: number) => ObjectId[] | null;
-  /** Objects whose code, second code or label code is exactly what was typed. */
+  /** Objects whose code, second code or label code is exactly what was typed; none for "yok". */
   exact: (query: string) => ObjectId[];
   /** Empties the index and writes every live object again; answers how many. */
   rebuild: () => number;
@@ -56,8 +56,9 @@ const createObjectSearch = (x: Internals): ObjectSearch => {
   };
 
   const exact = (query: string): ObjectId[] => {
+    // "yok" is the number of no device, though an old record may hold the word.
+    if (isNoIdentity(query)) return [];
     const keys = lookupKeys(query);
-    if (keys.length === 0) return [];
     const marks = keys.map(() => "?").join(", ");
     return x
       .all<{ id: string }>(

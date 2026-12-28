@@ -6,6 +6,17 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `identity.code.optional` of an object type: an object without an identity (a device whose serial number is gone) is
+  saved. Its `code` is `""`, it matches no other object and `lookup` never finds it. Schema step 3 leaves blank codes out
+  of the unique index. A type already installed takes the setting from `define` once; default as before (required).
+- `isNoIdentity(text)`: whether a text says there is none (blank, "-", "yok", "seri no yok", "bilinmiyor").
+
+### Changed
+
+- The words for "none" in an optional second identity are saved as none, and `lookup` finds nothing for them.
+
 ## [1.4.0] - 2026-12-23
 
 ### Fixed

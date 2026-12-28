@@ -14,6 +14,7 @@ import {
   ageOn,
   DEFAULT_AGE_MONTHS,
   identityKey,
+  isNoIdentity,
   isPlanRegion,
   LIMITS,
   monthsWindow,
@@ -157,7 +158,10 @@ const createObjects = (
       ...params
     );
 
-  /** The identity value of an object, checked: normalized, required, short enough, unique. */
+  /**
+   * The identity value of an object, checked: normalized, required, short enough, unique. Where it
+   * may be left out, the words for "none" leave it out, so no two of them meet.
+   */
   const identity = (
     issues: Issues,
     field: string,
@@ -172,7 +176,7 @@ const createObjects = (
     } | null
   ): string | null => {
     const text = normalizeIdentity(value ?? "", spec.compact);
-    if (text === "") {
+    if (text === "" || (!required && isNoIdentity(text))) {
       if (required)
         issues.push({
           field,
@@ -243,7 +247,7 @@ const createObjects = (
         "code",
         input.code,
         type.identity.code,
-        true,
+        type.identity.code.optional !== true,
         {
           column: "code_key",
           typeId: type.id,
@@ -396,8 +400,8 @@ const createObjects = (
       const columns = {
         type_id: type.id,
         parent_id: parentId,
-        code,
-        code_key: identityKey(code as string),
+        code: code ?? "",
+        code_key: identityKey(code ?? ""),
         second_code: second,
         second_code_key: second === null ? null : identityKey(second),
         name,

@@ -53,6 +53,40 @@ describe("object types", () => {
     ]);
   });
 
+  test("a type installed before takes from the package once that its code is optional", () => {
+    const { asset, log } = openAsset();
+    const schema = (optional?: boolean) => ({
+      name: "Cihaz",
+      identity: {
+        code: {
+          label: "Seri no",
+          ...(optional === undefined ? {} : { optional }),
+        },
+      },
+    });
+    const old = asset.objectTypes.define("cihaz", schema());
+    expect(old.identity.code).toEqual({ label: "Seri no", compact: false });
+    const taken = asset.objectTypes.define("cihaz", schema(true));
+    expect(taken.identity.code.optional).toBe(true);
+    expect(log.of("asset.type.saved")).toHaveLength(2);
+    // The user's own answer stands at the next start, and a save that leaves it out keeps it.
+    asset.objectTypes.save({
+      ...schema(false),
+      id: old.id,
+      version: taken.version,
+      code: "cihaz",
+    });
+    const kept = asset.objectTypes.define("cihaz", schema(true));
+    expect(kept.identity.code.optional).toBe(false);
+    asset.objectTypes.save({
+      id: old.id,
+      version: kept.version,
+      code: "cihaz",
+      name: "Telefon",
+    });
+    expect(asset.objectTypes.get(old.id)?.identity.code.optional).toBe(false);
+  });
+
   test("a type's fields are installed in its own scope and revise its schema", () => {
     const { asset, log } = openAsset();
     const arac = asset.objectTypes.define(

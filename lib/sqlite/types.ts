@@ -33,7 +33,7 @@ type TypesPart = {
   /**
    * Installs a sector package's type (Oto Servis `arac`, Kurs `derslik`): adds it when no live
    * type has the code, and adds the custom fields it lacks (`@handijitcom/domain-custom-field`'s
-   * `installFields`), never overwriting what the user changed. Idempotent: run it at every
+   * `installFields`) and whether its code is `optional`, never overwriting what the user changed. Idempotent: run it at every
    * start. Answers the stored type.
    */
   readonly define: (code: string, schema: TypeSchema) => AssetType;
@@ -65,7 +65,10 @@ const isMeterUnit = (value: unknown): value is MeterUnit =>
 /** A stored identity read back; anything damaged reads as the defaults. */
 const readIdentity = (text: unknown, defaultLabel: string): Identity => {
   const value = parseJson(text) as
-    | { code?: { label?: unknown; compact?: unknown }; second?: unknown }
+    | {
+        code?: { label?: unknown; compact?: unknown; optional?: unknown };
+        second?: unknown;
+      }
     | undefined;
   const code = value?.code;
   const second = value?.second as
@@ -81,6 +84,9 @@ const readIdentity = (text: unknown, defaultLabel: string): Identity => {
     code: {
       label: typeof code?.label === "string" ? code.label : defaultLabel,
       compact: code?.compact === true,
+      ...(typeof code?.optional === "boolean"
+        ? { optional: code.optional }
+        : {}),
     },
     second:
       typeof second?.label === "string"
@@ -241,6 +247,7 @@ const createTypes = (x: Internals): TypesPart => {
           ? null
           : previous.identity.second
         : (identityInput.second ?? null);
+    const optional = codeInput?.optional ?? previous?.identity.code.optional;
     const identity: Identity = {
       code: {
         label: label(
@@ -249,6 +256,7 @@ const createTypes = (x: Internals): TypesPart => {
           previous?.identity.code.label ?? words.defaultCodeLabel
         ),
         compact: codeInput?.compact ?? previous?.identity.code.compact ?? false,
+        ...(optional === undefined ? {} : { optional }),
       },
       second:
         secondInput === null
@@ -343,9 +351,22 @@ const createTypes = (x: Internals): TypesPart => {
           source: "package",
         });
       }
+      // A type installed before its code could be left out takes the package's answer once; a
+      // type that has an answer (the user's too) keeps it.
+      const optional = schema.identity?.code?.optional;
+      const { identity } = toType(row, words.defaultCodeLabel);
+      const answered =
+        optional !== undefined && identity.code.optional === undefined;
+      if (answered)
+        store.update(row.id as string, row.version as number, {
+          identity: JSON.stringify({
+            ...identity,
+            code: { ...identity.code, optional },
+          }),
+        });
       install(row.id as string, schema.fields ?? []);
       const { revised } = reviseRow(rowOf(row.id as string) as Row);
-      if (existing === undefined || revised)
+      if (existing === undefined || answered || revised)
         x.emit({
           type: "asset.type.saved",
           typeId: row.id as AssetTypeId,

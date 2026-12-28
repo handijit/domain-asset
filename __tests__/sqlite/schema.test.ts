@@ -27,11 +27,11 @@ describe("the schema", () => {
           return work();
         },
       })
-    ).toEqual({ from: 0, to: 2 });
+    ).toEqual({ from: 0, to: 3 });
     expect(wrapped).toBe(1);
-    expect(migrateAssetSchema(db)).toEqual({ from: 2, to: 2 });
+    expect(migrateAssetSchema(db)).toEqual({ from: 3, to: 3 });
     expect(assetSchemaVersion(db)).toBe(ASSET_SCHEMA_VERSION);
-    expect(ASSET_SCHEMA_STEPS).toHaveLength(2);
+    expect(ASSET_SCHEMA_STEPS).toHaveLength(3);
     const tables = (
       db
         .prepare(

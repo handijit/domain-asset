@@ -35,6 +35,40 @@ describe("objects", () => {
     expect(asset.objects.list({ query: "d-2" }).rows).toHaveLength(1);
   });
 
+  test("devices without an identity are saved apart and match nothing", () => {
+    const { asset } = openAsset();
+    const device = asset.objectTypes.define("cihaz", {
+      name: "Cihaz",
+      identity: {
+        code: { label: "Seri no", compact: true, optional: true },
+        second: { label: "IMEI", unique: true },
+      },
+    });
+    const save = (code: string, secondCode: string | null = null) =>
+      asset.objects.save({ id: null, typeId: device.id, code, secondCode });
+    const first = save("yok", "yok");
+    const second = save("", "bilinmiyor");
+    const third = save("Seri no yok");
+    for (const id of [first, second, third])
+      expect(asset.objects.get(id)).toMatchObject({
+        code: "",
+        secondCode: null,
+      });
+    expect(asset.objects.list({}).rows).toHaveLength(3);
+    expect(asset.objects.lookup("yok")).toEqual([]);
+    // A number read later is written on it, and is unique as any other.
+    asset.objects.save({
+      id: first,
+      version: asset.objects.get(first)!.version,
+      typeId: device.id,
+      code: "sn 1",
+    });
+    expect(asset.objects.lookup("SN1")).toEqual([first]);
+    expect(refusal(() => save("SN1")).fields).toEqual([
+      expect.objectContaining({ field: "code" }),
+    ]);
+  });
+
   test("a vehicle keeps its plate and chassis without spaces and is found by either", () => {
     const { asset, vehicleType, log } = openAsset();
     const arac = vehicleType();

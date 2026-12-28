@@ -6,6 +6,7 @@ import {
   identityKey,
   invalidFields,
   isAssetError,
+  isNoIdentity,
   judgeReading,
   lookupKeys,
   mergeAssetTexts,
@@ -30,6 +31,23 @@ describe("identity values", () => {
     expect(lookupKeys("D101")).toEqual(["D101"]);
     expect(lookupKeys("   ")).toEqual([]);
   });
+});
+
+test("the words for no identity are told from a number", () => {
+  for (const text of [
+    "",
+    " - ",
+    "...",
+    "yok",
+    "YOK.",
+    "Seri no yok",
+    "IMEI yok",
+    "bilinmiyor",
+    "Şasi numarası okunmuyor",
+  ])
+    expect(isNoIdentity(text), text).toBe(true);
+  for (const text of ["0", "34 YOK 34", "YOKOHAMA-1", "SN-1"])
+    expect(isNoIdentity(text), text).toBe(false);
 });
 
 describe("the suspicious-reading rule", () => {

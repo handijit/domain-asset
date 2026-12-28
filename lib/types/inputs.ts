@@ -93,6 +93,14 @@ type IdentityFieldInput = {
   readonly label: string;
   readonly compact?: boolean;
 };
+/** The code field as a type gives it. */
+type CodeIdentityFieldInput = IdentityFieldInput & {
+  /**
+   * An object may have no code (a device whose serial number cannot be read): saved blank, it
+   * matches no other. Default false. A type already installed takes it from `define` once.
+   */
+  readonly optional?: boolean;
+};
 /** The second identity field as a type gives it; `required` and `unique` default to false. */
 type SecondIdentityFieldInput = IdentityFieldInput & {
   readonly required?: boolean;
@@ -108,7 +116,7 @@ type TypeSchema = {
   readonly name: string;
   /** Default: a code labelled "Kod", no second identity. */
   readonly identity?: {
-    readonly code?: IdentityFieldInput;
+    readonly code?: CodeIdentityFieldInput;
     readonly second?: SecondIdentityFieldInput | null;
   };
   /** Default null (no meter). */
@@ -316,6 +324,7 @@ export type {
   AssetEventType,
   CompletionInput,
   CountableInput,
+  CodeIdentityFieldInput,
   IdentityFieldInput,
   ObjectInput,
   ObjectListInput,

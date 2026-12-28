@@ -39,6 +39,7 @@ describe("entries", () => {
       "identityKey",
       "invalidFields",
       "isAssetError",
+      "isNoIdentity",
       "isPlanRegion",
       "judgeReading",
       "lookupKeys",

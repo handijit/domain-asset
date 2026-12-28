@@ -275,10 +275,17 @@ CREATE TRIGGER asset_plan_rule_changed AFTER UPDATE ON asset_plan_rule BEGIN
 END;
 `;
 
+/** A code is unique where there is one: an object without an identity has a blank code. */
+const OPTIONAL_CODE_SQL = `
+DROP INDEX asset_object_code_idx;
+CREATE UNIQUE INDEX asset_object_code_idx ON asset_object (type_id, code_key) WHERE deleted_at IS NULL AND code_key <> '';
+`;
+
 /** The steps, in order: step `n` takes the tables from version `n - 1` to `n`. */
 const ASSET_SCHEMA_STEPS: readonly ModuleStep[] = Object.freeze([
   ASSET_SCHEMA_SQL,
   PLAN_STATE_SQL,
+  OPTIONAL_CODE_SQL,
 ]);
 
 /** The version this package's service expects. */

@@ -39,7 +39,12 @@ export {
   reviveAssetError,
 } from "./shared/errors";
 export type { AssetErrorCode, AssetRefusal } from "./shared/errors";
-export { identityKey, lookupKeys, normalizeIdentity } from "./shared/identity";
+export {
+  identityKey,
+  isNoIdentity,
+  lookupKeys,
+  normalizeIdentity,
+} from "./shared/identity";
 export { judgeReading, meterUsage } from "./shared/meter";
 export type { JudgeInput, Neighbour, Usage } from "./shared/meter";
 export { calendarRule, planStateOf, planStatusOf } from "./shared/plan";
@@ -74,6 +79,7 @@ export type {
   PlanPresetSchema,
   ReadingInput,
   Refuse,
+  CodeIdentityFieldInput,
   SecondIdentityFieldInput,
   TypeFieldInput,
   TypeInput,
@@ -113,6 +119,7 @@ export type {
   Ref,
   ReleasedPromise,
   RevisionField,
+  CodeIdentityField,
   SecondIdentityField,
   SecondRole,
   TypeRevision,
